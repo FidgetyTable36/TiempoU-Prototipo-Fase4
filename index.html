@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TiempoU — Prototipo Funcional de Priorización Académica</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⏱️</div>
+        <div>
+          <h1>TiempoU</h1>
+          <span>Prototipo Web Responsivo • Motor IPA</span>
+        </div>
+      </div>
+      <button id="user-badge" class="pill-status hidden" type="button" title="Cerrar sesión"></button>
+    </header>
+
+    <!-- VISTA 0: ACCESO Y HABEAS DATA (Ley 1581 / RNF-01) -->
+    <section id="view-login" class="card">
+      <h2 class="section-title">Tu tiempo también cuenta.</h2>
+      <p class="subtitle">Organiza tus entregas universitarias alrededor de tus turnos reales de trabajo, no al revés.</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Correo institucional o personal</label>
+          <input id="login-email" type="email" value="estudiante@unadvirtual.edu.co" required />
+        </div>
+        <div class="form-group">
+          <label for="login-pass">Contraseña (demo cifrada SHA-256 en cliente)</label>
+          <input id="login-pass" type="password" value="TiempoU2026" required />
+        </div>
+
+        <label class="checkbox-card">
+          <input id="login-mayor" type="checkbox" checked />
+          <span>Confirmo que soy mayor de 18 años y estudio mientras trabajo.</span>
+        </label>
+
+        <label class="checkbox-card">
+          <input id="login-habeas" type="checkbox" checked />
+          <span>Autorizo el tratamiento de mis datos de horario y actividades académicas conforme a la <strong>Ley Estatutaria 1581 de 2012</strong> (solo almacenamiento local en este prototipo).</span>
+        </label>
+
+        <div id="login-error" class="error-msg hidden"></div>
+
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary">Ingresar a mi plan →</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <main id="main-app" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+
+      <!-- VISTA 1: PLAN PRIORIZADO (RF-03, RF-05, Explicabilidad) -->
+      <section id="view-plan" class="view-section">
+        <div class="card card-highlight">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <h2 class="section-title">Tu Plan de Hoy</h2>
+              <p class="subtitle">Ranking dinámico generado por el Índice de Prioridad Académica (IPA).</p>
+            </div>
+            <button id="btn-reset-demo" type="button" class="btn btn-secondary btn-sm">↻ Restablecer</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div id="m-libres" class="metric-val" style="color:#6ee7b7;">0 h</div>
+              <div class="metric-lbl">Libres / sem</div>
+            </div>
+            <div class="metric-box">
+              <div id="m-asignadas" class="metric-val" style="color:#93c5fd;">0 h</div>
+              <div class="metric-lbl">Asignadas</div>
+            </div>
+            <div class="metric-box">
+              <div id="m-activas" class="metric-val">0</div>
+              <div class="metric-lbl">Pendientes</div>
+            </div>
+          </div>
+
+          <div class="latency-banner">
+            <span id="latency-text">⚡ Recálculo IPA: 0 ms</span>
+            <span>RNF-03 ✓</span>
+          </div>
+        </div>
+
+        <details class="weights-panel" style="margin-top:12px;">
+          <summary>⚙️ Calibrar ponderaciones IPA (Decisiones iniciales de diseño: 50% / 30% / 20%)</summary>
+          <p class="subtitle" style="margin-top:8px; font-size:11px;">
+            Las ponderaciones base son configurables para ajustarse con los hallazgos de las encuestas a estudiantes.
+          </p>
+          <div class="form-row" style="grid-template-columns: repeat(3, 1fr); margin-top:10px;">
+            <div class="form-group" style="margin-top:0;">
+              <label for="w1-input">V1 Peso (%)</label>
+              <input id="w1-input" type="number" min="0" max="100" value="50" />
+            </div>
+            <div class="form-group" style="margin-top:0;">
+              <label for="w2-input">V2 Urgencia (%)</label>
+              <input id="w2-input" type="number" min="0" max="100" value="30" />
+            </div>
+            <div class="form-group" style="margin-top:0;">
+              <label for="w3-input">V3 Esfuerzo (%)</label>
+              <input id="w3-input" type="number" min="0" max="100" value="20" />
+            </div>
+          </div>
+          <button id="btn-apply-weights" type="button" class="btn btn-secondary" style="margin-top:10px;">Aplicar pesos y recalcular</button>
+        </details>
+
+        <div id="plan-list" class="task-list" style="margin-top:12px;"></div>
+      </section>
+
+      <!-- VISTA 2: MI DISPONIBILIDAD (RF-01 y RF-04) -->
+      <section id="view-horario" class="view-section hidden">
+        <div class="card card-highlight" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <p class="subtitle" style="color:#93c5fd;">Tiempo real disponible</p>
+            <div id="schedule-hours-total" style="font-size:26px; font-weight:800;">0 Horas</div>
+            <p class="subtitle">Bloques libres efectivos esta semana (2 h c/u)</p>
+          </div>
+          <div style="font-size:28px;">📅</div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h2 class="section-title">Horario semanal interactivo</h2>
+          <p class="subtitle">Toca cualquier bloque para alternar entre <strong>Libre</strong>, <strong>Turno laboral</strong> y <strong>Clase</strong>. El plan se recalcula al instante.</p>
+
+          <div class="legend">
+            <span><i class="dot" style="background:#ef4444;"></i>Turno laboral</span>
+            <span><i class="dot" style="background:#818cf8;"></i>Clases</span>
+            <span><i class="dot" style="background:#10b981;"></i>Libre (Estudio)</span>
+          </div>
+
+          <div id="schedule-grid" class="schedule-grid"></div>
+
+          <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+            <button id="btn-turno-extra" type="button" class="btn btn-warn">⚡ Simular turno laboral imprevisto (-4 h)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: REGISTRAR ACTIVIDAD (RF-02) -->
+      <section id="view-tarea" class="view-section hidden">
+        <div class="card">
+          <h2 class="section-title">Registrar actividad académica</h2>
+          <p class="subtitle">Ingresa los parámetros de la rúbrica. El motor calcula y normaliza V1, V2 y V3 en rango [0, 1].</p>
+
+          <form id="task-form">
+            <div class="form-group">
+              <label for="t-titulo">Nombre de la actividad</label>
+              <input id="t-titulo" type="text" placeholder="Ej. Entrega Fase 4 - Informe" required />
+            </div>
+            <div class="form-group">
+              <label for="t-curso">Curso / Materia</label>
+              <input id="t-curso" type="text" placeholder="Ej. Proyecto de Grado" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="t-peso">Peso en la nota (V1 %)</label>
+                <input id="t-peso" type="number" min="1" max="100" value="20" required />
+              </div>
+              <div class="form-group">
+                <label for="t-dias">Días restantes (V2)</label>
+                <input id="t-dias" type="number" min="-15" max="90" value="3" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="t-horas">Esfuerzo estimado en horas (V3)</label>
+              <input id="t-horas" type="number" min="0.5" max="60" step="0.5" value="4" required />
+            </div>
+
+            <div class="ipa-preview">
+              <div style="font-size:11px; color:#a5b4fc;">Cálculo en vivo del Motor IPA:</div>
+              <div id="preview-ipa" class="ipa-score-big">IPA = 0.000</div>
+              <div id="preview-formula" class="formula-mini" style="margin-top:4px;"></div>
+            </div>
+
+            <div class="form-group">
+              <button type="submit" class="btn btn-primary">+ Agregar al Motor de Priorización</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VISTA 4: AVANCE, SEGUIMIENTO Y PRUEBAS UNITARIAS -->
+      <section id="view-avance" class="view-section hidden">
+        <div class="card">
+          <h2 class="section-title">Pruebas Unitarias y Rendimiento (Motor IPA)</h2>
+          <p class="subtitle">Valida automáticamente los casos límite (entrega hoy, vencida, esfuerzo excedido, empates, fragmentación, cambio de turno y límite RNF-03 &lt; 2 s).</p>
+          <button id="btn-run-tests" type="button" class="btn btn-primary" style="margin-top:12px;">▶ Ejecutar Suite de 8 Pruebas Automatizadas</button>
+          <div id="tests-output" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h3 style="font-size:16px; margin-bottom:4px;">Validación rápida de pertinencia del ranking</h3>
+          <p id="pertinencia-status" class="subtitle"></p>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn btn-secondary" data-score="1">1</button>
+            <button type="button" class="btn btn-secondary" data-score="2">2</button>
+            <button type="button" class="btn btn-secondary" data-score="3">3</button>
+            <button type="button" class="btn btn-secondary" data-score="4">4</button>
+            <button type="button" class="btn btn-secondary" data-score="5">5</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h3 style="font-size:16px; margin-bottom:6px;">Historial de actividades completadas (RF-05)</h3>
+          <div id="completed-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <button type="button" class="nav-btn active" data-view="view-plan">
+      <span class="nav-icon">🎯</span><span>Plan</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="view-horario">
+      <span class="nav-icon">📅</span><span>Horario</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="view-tarea">
+      <span class="nav-icon">➕</span><span>Tarea</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="view-avance">
+      <span class="nav-icon">🧪</span><span>Pruebas</span>
+    </button>
+  </nav>
+
+  <script src="js/ipaEngine.js"></script>
+  <script src="tests/ipaEngine.test.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
