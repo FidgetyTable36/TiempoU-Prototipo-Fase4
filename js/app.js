@@ -91,14 +91,7 @@
     } catch (_) {}
   }
 
-  async function sha256Hex(text) {
-    if (window.crypto && window.crypto.subtle) {
-      const data = new TextEncoder().encode(text);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return 'hash-simulado-' + btoa(text).slice(0, 16);
-  }
+  // Modo demostración local: no se capturan ni almacenan contraseñas en cliente (RNF-01).
 
   function getBloquesLibres() {
     const libres = [];
@@ -354,10 +347,9 @@
 
   // Event bindings
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
+    document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const email = document.getElementById('login-email').value.trim();
-      const pass = document.getElementById('login-pass').value;
       const habeas = document.getElementById('login-habeas').checked;
       const mayor = document.getElementById('login-mayor').checked;
       const err = document.getElementById('login-error');
@@ -367,14 +359,13 @@
         err.classList.remove('hidden');
         return;
       }
-      if (!email || pass.length < 4) {
-        err.textContent = 'Ingresa un correo válido y una contraseña de al menos 4 caracteres.';
+      if (!email) {
+        err.textContent = 'Ingresa un correo o identificador de prueba válido para iniciar la sesión local.';
         err.classList.remove('hidden');
         return;
       }
       err.classList.add('hidden');
-      const passHash = await sha256Hex(pass);
-      state.user = { email, passHash, habeasAcceptedAt: new Date().toISOString() };
+      state.user = { email, mode: 'demo-local-sin-credenciales', habeasAcceptedAt: new Date().toISOString() };
       saveState();
       renderAuthState();
     });
