@@ -26,12 +26,11 @@
 
       <form id="login-form">
         <div class="form-group">
-          <label for="login-email">Correo institucional o personal</label>
+          <label for="login-email">Correo institucional o alias de prueba (sesión local)</label>
           <input id="login-email" type="email" value="estudiante@unadvirtual.edu.co" required />
         </div>
-        <div class="form-group">
-          <label for="login-pass">Contraseña (demo cifrada SHA-256 en cliente)</label>
-          <input id="login-pass" type="password" value="TiempoU2026" required />
+        <div class="explain-box" style="margin-top:10px; margin-bottom:2px; font-size:11px;">
+          🔒 <strong>Nota de seguridad (RNF-01):</strong> Este prototipo opera en <em>modo demostración local</em> y <strong>no solicita ni almacena contraseñas en el navegador</strong>. En un despliegue productivo cliente-servidor, la autenticación se implementará en backend con <code>Argon2id</code>/<code>bcrypt</code> (con sal aleatoria), HTTPS y tokens de sesión seguros (<code>HttpOnly</code>).
         </div>
 
         <label class="checkbox-card">
